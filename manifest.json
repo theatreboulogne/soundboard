@@ -1,0 +1,28 @@
+{
+  "id": "Soundboard-Theatre",
+  "name": "Soundboard Théâtre",
+  "short_name": "Soundboard",
+  "description": "Pilotage de sons à partir de boutons programmables",
+  "start_url": "/Soundboard-theatre/",
+  "scope": "/Soundboard-theatre/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1e1e1e",
+  "theme_color": "#B57EDC",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    },
+    {
+      "src": "image.png",
+      "sizes": "1254*1254",
+      "type": "image/png"
+    }
+  ],
+
+
+
+  
+}
