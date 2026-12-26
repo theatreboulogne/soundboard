@@ -1,0 +1,389 @@
+﻿
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file:; media-src 'self' file: blob:; font-src 'self' data:; connect-src 'self' file:; base-uri 'none'; form-action 'none'"
+    />
+    <title>🎵 Soundboard Théâtre</title>
+
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body>
+    <div
+      id="customDialogOverlay"
+      class="dialog-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dialogTitle"
+    >
+      <div class="dialog-box">
+        <div id="dialogTitle" class="dialog-title">Information</div>
+        <div id="dialogMessage" class="dialog-message"></div>
+        <div id="dialogButtons" class="dialog-buttons"></div>
+      </div>
+    </div>
+
+    <div id="clipDialog" class="dialog-overlay clip-dialog" role="dialog" aria-modal="true" aria-labelledby="clipDialogTitle">
+      <div class="dialog-box">
+        <div id="clipDialogTitle" class="dialog-title">Définir l’extrait à lire</div>
+        <div class="dialog-message">
+          <p>Déplacez les marqueurs rouges pour choisir le début et la fin : un zoom apparaît pendant le déplacement. L’aperçu lit l’extrait sélectionné ; sa vitesse est réglable.</p>
+          <button id="clipPreview" class="dialog-btn" type="button" disabled>Lire l’aperçu</button>
+          <button id="clipSpeed" class="dialog-btn" type="button" title="Clic gauche : augmenter la vitesse ; clic droit : diminuer" disabled>Vitesse : ×1</button>
+          <div class="clip-zoom">
+            <label for="clipZoom">Zoom horizontal</label>
+            <input id="clipZoom" type="range" min="1" max="8" step="1" value="1">
+            <output id="clipZoomValue" for="clipZoom">×1</output>
+          </div>
+          <div id="clipWaveformViewport" class="clip-waveform-viewport">
+            <div id="clipWaveformWrap" class="clip-waveform-wrap">
+              <canvas id="clipWaveform" class="clip-waveform" width="4800" height="160" role="img" aria-label="Forme d’onde du fichier"></canvas>
+              <div id="clipMarkers" class="clip-markers">
+                <button id="clipStartMarker" class="clip-marker clip-marker-start" type="button" role="slider" aria-label="Début de l’extrait" title="Déplacer le début" hidden></button>
+                <button id="clipEndMarker" class="clip-marker clip-marker-end" type="button" role="slider" aria-label="Fin de l’extrait" title="Déplacer la fin" hidden></button>
+              </div>
+              <div class="clip-position-wrap" aria-hidden="true"><span id="clipPosition" class="clip-position"></span></div>
+            </div>
+          </div>
+          <div id="clipWaveformStatus" class="clip-status" role="status"></div>
+          <div id="clipPositionText">Position : --:-- / --:--</div>
+          <div class="clip-edit-controls">
+            <button id="clipReset" class="dialog-btn" type="button" disabled>Tout le fichier</button>
+          </div>
+          <div class="clip-bounds">
+            <label>Début <input id="clipStartTime" type="text" inputmode="decimal" placeholder="mm:ss.cc" aria-label="Début de l’extrait" disabled></label>
+            <label>Fin <input id="clipEndTime" type="text" inputmode="decimal" placeholder="mm:ss.cc" aria-label="Fin de l’extrait" disabled></label>
+          </div>
+          <div id="clipStatus" class="clip-status" role="status"></div>
+        </div>
+        <div id="clipMarkerZoom" class="clip-marker-zoom" hidden>
+          <div id="clipMarkerZoomTitle"></div>
+          <div class="clip-marker-zoom-waveform">
+            <canvas id="clipMarkerZoomCanvas" width="800" height="100" role="img" aria-label="Forme d’onde agrandie autour du marqueur"></canvas>
+            <span id="clipMarkerZoomLine" class="clip-marker-zoom-line"></span>
+          </div>
+          <div class="clip-marker-zoom-times"><span id="clipMarkerZoomStart"></span><span id="clipMarkerZoomEnd"></span></div>
+        </div>
+        <div class="dialog-buttons">
+          <button id="clipSave" class="dialog-btn" type="button" disabled>Enregistrer</button>
+          <button id="clipCancel" class="dialog-btn" type="button">Annuler</button>
+        </div>
+      </div>
+    </div>
+
+            <div id="pageSelector" aria-label="Sélection de page"></div>
+
+    <div class="titlebar">
+      <div class="titlebar-left">
+        <img src="Logo.jpg" class="titlebar-logo" alt="" />
+        <span>Soundboard Théâtre</span>
+      </div>
+
+    
+
+      <div class="titlebar-right">
+        <button id="minBtn" type="button" aria-label="Réduire">─</button>
+        <button id="maxBtn" type="button" aria-label="Agrandir">□</button>
+        <button id="closeBtn" type="button" aria-label="Fermer">✕</button>
+      </div>
+    </div>
+
+    <nav class="app-menu" aria-label="Menu principal">
+      <div id="fileMenuBtn" class="menu-item" role="button" tabindex="0">Fichier</div>
+      <div id="settingsMenuBtn" class="menu-item" role="button" tabindex="0">Paramètres</div>
+      <div id="pagesMenuBtn" class="menu-item" role="button" tabindex="0">Gestion des pages</div>
+      <div id="helpMenuBtn" class="menu-item" role="button" tabindex="0">Aide</div>
+    </nav>
+
+    <div id="fileMenu" class="dropdown-menu">
+      <div class="menu-entry edit-only" id="menuNewSound" role="button" tabindex="0" data-menu-shortcut="Ctrl+N" aria-keyshortcuts="Control+N">
+        <span class="menu-icon">🎵</span>
+        <span class="menu-text">Nouveau bouton son</span>
+        <span class="menu-shortcut">Ctrl+N</span>
+      </div>
+
+      <div class="menu-entry edit-only" id="menuDeleteLast" role="button" tabindex="0" data-menu-shortcut="Ctrl+D" aria-keyshortcuts="Control+D">
+        <span class="menu-icon">❌</span>
+        <span class="menu-text">Supprimer dernier bouton créé</span>
+        <span class="menu-shortcut">Ctrl+D</span>
+      </div>
+<div
+  class="menu-entry edit-only"  id="menuResetPage"  role="button"  tabindex="0" data-menu-shortcut="Ctrl+H" aria-keyshortcuts="Control+H">
+  <span class="menu-icon">📄</span>
+  <span class="menu-text"> Remettre à zéro la page courante </span>
+<span class="menu-shortcut">Ctrl+H</span>
+</div>
+  
+      <div class="separator"></div>
+
+      <div class="menu-entry edit-only" id="menuReset" role="button" tabindex="0" data-menu-shortcut="Ctrl+K" aria-keyshortcuts="Control+K">
+        <span class="menu-icon">🗑</span>
+        <span class="menu-text">Tout remettre à zéro</span>
+        <span class="menu-shortcut">Ctrl+K</span>
+      </div>
+      <div class="separator"></div>
+      <div class="menu-entry edit-only" id="menuImport" role="button" tabindex="0" data-menu-shortcut="Ctrl+I" aria-keyshortcuts="Control+I">
+        <span class="menu-icon">📥</span>
+        <span class="menu-text">Importer la page courante</span>
+        <span class="menu-shortcut">Ctrl+I</span>
+      </div>
+      <div class="menu-entry" id="menuExport" role="button" tabindex="0" data-menu-shortcut="Ctrl+E" aria-keyshortcuts="Control+E">
+        <span class="menu-icon">📤</span>
+        <span class="menu-text">Exporter la page courante</span>
+        <span class="menu-shortcut">Ctrl+E</span>
+      </div>
+      <div class="menu-entry" id="menuExportPortable" role="button" tabindex="0" data-menu-shortcut="Ctrl+Maj+E" aria-keyshortcuts="Control+Shift+E">
+        <span class="menu-icon">📦</span>
+        <span class="menu-text">Sauvegarde complète</span>
+        <span class="menu-shortcut">Ctrl+Maj+E</span>
+      </div>
+      <div class="menu-entry edit-only" id="menuImportPortable" role="button" tabindex="0" data-menu-shortcut="Ctrl+Maj+I" aria-keyshortcuts="Control+Shift+I">
+        <span class="menu-icon">📂</span>
+        <span class="menu-text">Restaurer une sauvegarde complète</span>
+        <span class="menu-shortcut">Ctrl+Maj+I</span>
+      </div>
+      <div class="separator"></div>
+      <div class="menu-entry" id="menuPreflight" role="button" tabindex="0" data-menu-shortcut="Ctrl+Maj+V" aria-keyshortcuts="Control+Shift+V">
+        <span class="menu-icon">🔎</span>
+        <span class="menu-text">Vérification avant spectacle</span>
+        <span class="menu-shortcut">Ctrl+Maj+V</span>
+      </div>
+      <div class="menu-entry" id="menuShowMode" role="button" tabindex="0" data-menu-shortcut="Ctrl+Maj+M" aria-keyshortcuts="Control+Shift+M">
+        <span class="menu-icon">🎬</span>
+        <span class="menu-text" id="menuShowModeText">Activer le mode spectacle</span>
+        <span class="menu-shortcut">Ctrl+Maj+M</span>
+      </div>
+      <div class="separator"></div>
+      <div class="menu-entry danger" id="menuQuit" role="button" tabindex="0">
+        <span class="menu-icon">🚪</span>
+        <span class="menu-text">Quitter</span>
+        <span class="menu-shortcut">Alt+F4</span>
+      </div>
+    </div>
+
+    <div id="settingsMenu" class="dropdown-menu">
+      <div class="menu-entry" id="menuThemes" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false">
+        <span class="menu-icon">🎨</span>
+        <span class="menu-text">Thèmes</span>
+        <span class="menu-shortcut">▸</span>
+      </div>
+      <div class="menu-entry" id="menuSimultaneousButtons" role="menuitemcheckbox" tabindex="0" aria-checked="false" aria-disabled="false">
+        <span class="menu-icon" aria-hidden="true"></span>
+        <span class="menu-text">Lecture simultanée des boutons</span>
+      </div>
+      <div class="menu-entry" id="menuSimultaneousSamplers" role="menuitemcheckbox" tabindex="0" aria-checked="false" aria-disabled="false">
+        <span class="menu-icon" aria-hidden="true"></span>
+        <span class="menu-text">Lecture simultanée des samplers</span>
+      </div>
+    </div>
+
+    <div id="themeMenu" class="dropdown-menu">
+      <div class="menu-entry theme-entry" data-theme="violet" role="button" tabindex="0">
+        <span class="theme-swatch" style="--swatch:#b57edc"></span>
+        <span class="menu-text">Violet Théâtre</span>
+      </div>
+      <div class="menu-entry theme-entry" data-theme="blue" role="button" tabindex="0">
+        <span class="theme-swatch" style="--swatch:#3fa7f3"></span>
+        <span class="menu-text">Bleu scène</span>
+      </div>
+      <div class="menu-entry theme-entry" data-theme="green" role="button" tabindex="0">
+        <span class="theme-swatch" style="--swatch:#32c86a"></span>
+        <span class="menu-text">Vert coulisses</span>
+      </div>
+      <div class="menu-entry theme-entry" data-theme="orange" role="button" tabindex="0">
+        <span class="theme-swatch" style="--swatch:#ef9838"></span>
+        <span class="menu-text">Orange projecteur</span>
+      </div>
+      <div class="menu-entry theme-entry" data-theme="gold" role="button" tabindex="0">
+        <span class="theme-swatch" style="--swatch:#d9ad42"></span>
+        <span class="menu-text">Or des loges</span>
+      </div>
+      <div class="menu-entry theme-entry" data-theme="cyan" role="button" tabindex="0">
+        <span class="theme-swatch" style="--swatch:#36c8c8"></span>
+        <span class="menu-text">Cyan régie</span>
+      </div>
+      <div class="menu-entry theme-entry" data-theme="dark" role="button" tabindex="0">
+        <span class="theme-swatch" style="--swatch:#26262b"></span>
+        <span class="menu-text">Sombre</span>
+      </div>
+      <div class="menu-entry theme-entry" data-theme="light" role="button" tabindex="0">
+        <span class="theme-swatch" style="--swatch:#e6cf7a"></span>
+        <span class="menu-text">Clair</span>
+      </div>
+    </div>
+
+    <div id="pagesMenu" class="dropdown-menu">
+      <div class="menu-entry edit-only" id="menuNewPage" role="button" tabindex="0" data-menu-shortcut="Ctrl+Maj+N" aria-keyshortcuts="Control+Shift+N">
+        <span class="menu-icon">➕</span>
+        <span class="menu-text">Nouvelle page</span>
+        <span class="menu-shortcut">Ctrl+Maj+N</span>
+      </div>
+      <div class="menu-entry" id="menuSelectPageSub" role="button" tabindex="0">
+        <span class="menu-icon">📄</span>
+        <span class="menu-text">Choisir une page</span>
+        <span class="menu-shortcut">→</span>
+      </div>
+      <div class="menu-entry edit-only" id="menuDeletePageSub" role="button" tabindex="0">
+        <span class="menu-icon">🗑️</span>
+        <span class="menu-text">Supprimer une page</span>
+        <span class="menu-shortcut">→</span>
+      </div>
+    </div>
+
+    <div id="pagesSelectMenu" class="dropdown-menu"></div>
+
+    <div id="pagesDeleteMenu" class="dropdown-menu"></div>
+
+    <div id="helpMenu" class="dropdown-menu">
+      <div class="menu-entry" id="menuOpenHelp" role="button" tabindex="0" data-menu-shortcut="F1" aria-keyshortcuts="F1">
+        <span class="menu-icon">📖</span>
+        <span class="menu-text">Guide d’utilisation</span>
+        <span class="menu-shortcut">F1</span>
+      </div>
+      <div class="menu-entry" id="menuAbout" role="button" tabindex="0" data-menu-shortcut="Ctrl+Maj+A" aria-keyshortcuts="Control+Shift+A">
+        <span class="menu-icon">ℹ️</span>
+        <span class="menu-text">À propos</span>
+        <span class="menu-shortcut">Ctrl+Maj+A</span>
+      </div>
+    </div>
+
+    <div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="help-window">
+        <div class="help-header">
+          <span id="helpTitle">📖 Guide d’utilisation</span>
+          <button id="helpClose" class="help-close" type="button" aria-label="Fermer l’aide">✕</button>
+        </div>
+        <div class="help-content">
+          <h3>Ajouter et lire des sons</h3>
+          <p>Placez vos fichiers dans <strong>Documents\Soundboard\Sons</strong>, puis cliquez sur <strong>Nouveau Son</strong> ou choisissez <strong>Fichier → Nouveau bouton son</strong>. Vous pouvez créer jusqu’à 26 boutons par page. Les formats acceptés sont MP3, WAV, OGG, M4A et MP4.</p>
+          <ul>
+            <li>Cliquez sur un bouton pour lancer ou arrêter sa lecture. Pour changer l’ordre, maintenez le clic gauche sur un bouton, faites-le glisser à l’emplacement souhaité, puis relâchez. Arrêtez les sons en cours avant de réorganiser les boutons.</li>
+            <li>Lorsque le focus n’est pas dans un champ ou sur un bouton, <kbd>Échap</kbd> arrête les sons et samplers en cours.</li>
+            <li>Par défaut, lancer un autre bouton arrête le précédent ; un bouton et un sampler peuvent toutefois jouer ensemble. Chaque bouton ou sampler en lecture peut être arrêté séparément. Pour une lecture simultanée de plusieurs morceaux, utilisez un sampler programmable qui peut être lu en même temps qu'une musique principale. C'est le comportement par défaut.</li>
+            <li>Pour lire tous les sons simultanément débloquez la fonction dans les paramètres.</li>
+            <li>Un clic droit sur un bouton permet de changer son fichier, modifier son libellé, définir un extrait, activer ou désactiver son fondu d’entrée,le supprimer ou le réinitialiser.</li>
+            <li>Un fichier introuvable est signalé sur son bouton. Vérifiez son emplacement ou choisissez un autre fichier.</li>
+          </ul>
+
+          <h3>Définir un extrait</h3>
+          <p>Faites un appui prolongé sur un bouton, puis choisissez <strong>Définir l’extrait à lire</strong>.</p>
+          <ul>
+            <li>Déplacez les marqueurs rouges sur la forme d’onde ou saisissez les temps de début et de fin au format <strong>mm:ss.cc</strong>, par exemple 01:23.45. La fin doit suivre le début et rester dans la durée du fichier.</li>
+            <li>Pour déplacer un marqueur au clavier, sélectionnez-le puis utilisez les flèches : une seconde par déplacement, ou 0,1 seconde avec <kbd>Maj</kbd>.</li>
+            <li>Le <strong>zoom horizontal</strong> et la barre de défilement permettent d’examiner le fichier. Le triangle indique la position de lecture.</li>
+            <li><strong>Lire l’aperçu</strong> joue la sélection. Le bouton <strong>Vitesse</strong> modifie uniquement l’aperçu : clic gauche pour augmenter la vitesse jusqu’à ×5, clic droit pour la diminuer. Après ×5, un clic gauche revient à ×1.</li>
+            <li>Cliquez sur <strong>Enregistrer</strong> pour appliquer l’extrait à la prochaine lecture. Pour revenir au morceau entier, choisissez <strong>Tout le fichier</strong>, puis <strong>Enregistrer</strong>. <strong>Annuler</strong> conserve le réglage précédent.</li>
+          </ul>
+
+          <h3>Samplers</h3>
+          <p>Les deux premiers samplers sont prédéfinis. Pour affecter les cinq autres, placez des sons courts dans <strong>Documents\Soundboard\Sons\Samplers</strong>, puis faites un clic droit sur le bouton souhaité. Cliquez sur le nom vertical à gauche d’un sampler pour le renommer ; le nom est conservé séparément pour chaque page. Cliquez sur son bouton pour le lire ou l’arrêter. Les touches <kbd>0</kbd> à <kbd>6</kbd> permettent aussi de les déclencher.</p>
+
+          <h3>Pages et mode spectacle</h3>
+          <p>Les pages permettent d’organiser plusieurs jeux de boutons et de samplers. Choisissez une page pour l’afficher. Dans <strong>Gestion des pages</strong>, vous pouvez ajouter une page ou en supprimer une ; un clic droit sur son bouton permet de la renommer. Une icône aléatoire est ajoutée devant le nom à la création et à chaque renommage. Vous pouvez créer jusqu’à 12 pages et devez en conserver au moins une.</p>
+          <p>Avant le spectacle, utilisez <strong>Fichier → Vérification avant spectacle</strong> pour vérifier les fichiers et la sortie audio. Le bouton <strong>Mode spectacle</strong> effectue également cette vérification avant activation. Ce mode verrouille l’édition des boutons et des pages ; confirmez pour en sortir ou quitter l’application.</p>
+
+                    <h3>Son et apparence</h3>
+          <p>Les vu-mètres indiquent le niveau de lecture gauche et droite. Sur desktop, ils sont positionnés à droite de l'écran. Cliquez sur <strong>Fade out</strong> pour diminuer progressivement le volume puis arrêter les lectures en cours. Un clic droit sur ce bouton règle la durée des fondus de 1 à 20 secondes ; les sons lancés après l’activation du fondu sortant ne sont pas affectés. Le fondu d’entrée s’active séparément dans le menu contextuel de chaque bouton et est désactivé par défaut.</p>
+          <p>Dans <strong>Paramètres</strong>, activez séparément la lecture simultanée de plusieurs boutons et celle de plusieurs samplers. Ces options sont désactivées par défaut et conservées à la prochaine ouverture. Pour les modifier, arrêtez d’abord toutes les lectures.</p>
+          <p>Le sous-menu <strong>Paramètres → Thèmes</strong> permet de choisir les couleurs de l’application, y compris pendant une lecture. Le choix est conservé à la prochaine ouverture.</p>
+
+          <h3>Sauvegardes</h3>
+          <ul>
+            <li><strong>Fichier → Exporter la page courante</strong> enregistre la configuration de la page, sans copier les fichiers audio. <strong>Importer la page courante</strong> restaure la page enregistrée et remplace son contenu ; si cette page n’existe pas, le contenu est importé dans la page affichée.</li>
+            <li><strong>Sauvegarde complète</strong> enregistre toutes les pages, les réglages et les médias utilisés dans <strong>Documents\Soundboard</strong>. Pour transférer le spectacle, copiez le dossier complet de cette sauvegarde.</li>
+            <li><strong>Restaurer une sauvegarde complète</strong> remplace les pages et les réglages. Les médias sont copiés dans un nouveau dossier sous <strong>Documents\Soundboard\Sons</strong>, sans écraser les fichiers existants. Vérifiez la sortie audio après une restauration sur un autre ordinateur.</li>
+            <li>Les sauvegardes sont enregistrées dans le dossier <strong>Sauvegarde</strong> près de l’application. Si cet emplacement n’est pas accessible en écriture, un message indique le dossier utilisé à la place. Conservez une copie ailleurs avant de désinstaller l’application.</li>
+            <li><strong>Remettre à zéro la page courante</strong> efface les boutons et samplers de la page affichée. <strong>Tout remettre à zéro</strong> les efface sur toutes les pages, après confirmation.</li>
+          </ul>
+
+            
+         
+          
+        </div>
+      </div>
+    </div>
+
+    <div id="splashScreen">
+      <img
+        src="image.png"
+        class="splash-logo"
+        alt="Logo du théâtre"
+      />
+      <h1 class="splash-title">🎵 Soundboard Théâtre</h1>
+      <div class="loader" aria-hidden="true"></div>
+      <div class="loading-text">Chargement...</div>
+    </div>
+
+        <h1>
+      <span>🎵 Soundboard Théâtre</span>
+      <div class="meter-container">
+        <canvas id="levelMeter" class="level-meter" width="120" height="200" aria-label="Niveau de lecture stéréo (gauche et droite)" role="img"></canvas>
+      </div>
+    </h1>
+
+    <div class="logo-wrapper">
+          <img
+            src="image.png"
+            alt="Logo du théâtre"
+            class="logo"
+          />
+          <button id="btnFadeOut" class="fade-out-btn" type="button" title="Fondu sur 3 secondes ; clic droit pour régler la durée">Fade out</button>
+        </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="fixed-buttons">
+<h2 class="section-title">Samplers</h2>
+      <div class="sampler-control">
+        <button class="sampler-name" type="button" data-sampler-id="btnPreset1">Sonnerie</button>
+        <button id="btnPreset1" class="preset-btn" type="button" title="Sonnerie">🔔</button>
+      </div>
+      <div class="sampler-control">
+        <button class="sampler-name" type="button" data-sampler-id="btnPreset2">Tonnerre</button>
+        <button id="btnPreset2" class="preset-btn" type="button" title="Tonnerre">⛈️</button>
+      </div>
+      
+      <div class="separator"></div>
+      <div class="sampler-control">
+        <button class="sampler-name" type="button" data-sampler-id="btnCustom1">Sampler 1</button>
+        <button id="btnCustom1" class="preset-btn" type="button" title="Son programmable 1">🎺</button>
+      </div>
+      <div class="sampler-control">
+        <button class="sampler-name" type="button" data-sampler-id="btnCustom2">Sampler 2</button>
+        <button id="btnCustom2" class="preset-btn" type="button" title="Son programmable 2">🎭</button>
+      </div>
+      <div class="sampler-control">
+        <button class="sampler-name" type="button" data-sampler-id="btnCustom3">Sampler 3</button>
+        <button id="btnCustom3" class="preset-btn" type="button" title="Son programmable 3">✨</button>
+      </div>
+      <div class="sampler-control">
+        <button class="sampler-name" type="button" data-sampler-id="btnCustom4">Sampler 4</button>
+        <button id="btnCustom4" class="preset-btn" type="button" title="Son programmable 4">😄</button>
+      </div>
+      <div class="sampler-control">
+        <button class="sampler-name" type="button" data-sampler-id="btnCustom5">Sampler 5</button>
+        <button id="btnCustom5" class="preset-btn" type="button" title="Son programmable 5">👏</button>
+      </div>
+    </div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/buttons.js"></script>
+    <script src="js/playback.js"></script>
+    <script src="js/samplers.js"></script>
+    <script src="js/dialogs.js"></script>
+    <script src="js/clip-editor.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/show-mode.js"></script>
+    <script src="js/menus.js"></script>
+    <script src="js/shortcuts.js"></script>
+    <script src="js/level-meter.js"></script>
+    <script src="js/audio-output.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
